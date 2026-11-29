@@ -416,7 +416,7 @@ function qTime(t,level){
   const L=t.loop,S0=L.stops[0],tb=t.table;
   if(level===1){const s=pick(tb);
     return {type:'number',unit:'分',text:'「'+S0.name+'」'+T.bs+'から「'+s.name+'」'+T.bs+'まで、バスで'+T.nan+'分かかるかな？',answer:s.cum,
-      explain:T.chizu+'の{下|した}の{表|ひょう}を{見|み}てね。「'+s.fac.name+'」のところに「バス'+s.cum+'分」と{書|か}いてあるよ。',overlay:ovRing(s,22)};}
+      explain:T.chizu+'の{下|した}の{表|ひょう}を{見|み}てね。「'+s.name+'」'+T.bs+'のところに「バス'+s.cum+'分」と{書|か}いてあるよ。',overlay:ovRing(s,22)};}
   if(level===2||rnd(2)){const s=pick(tb),a=L.total-s.cum;
     return {type:'number',unit:'分',text:'「'+s.name+'」'+T.bs+'から バスに{乗|の}ると、「'+S0.name+'」'+T.bs+'まで'+T.nan+'分かかるかな？',answer:a,
       explain:'バスは{矢印|やじるし}の{向|む}きにだけ{進|すす}むから、ぐるっと{回|まわ}って{行|い}くよ。1{周|しゅう}'+L.total+'分で、「'+S0.name+'」から「'+s.name+'」までが'+s.cum+'分。だから '+L.total+' − '+s.cum+' ＝ '+a+'分だよ。',
@@ -788,13 +788,11 @@ function renderTown(t){
     LH=96;
     if(t.kind==='board'){
       const S0=t.loop.stops[0];let y=y0+118;
-      lg+=svgT('まわりの{施設|しせつ}',30,y,{size:15,bold:true,halo:false});
-      const bh=t.table.length*54+10;lg+='<rect x="24" y="'+(y+10)+'" width="752" height="'+bh+'" fill="none" stroke="#111" stroke-width="1.5"/>';
-      t.table.forEach((s,k)=>{const yy=y+40+k*54;
-        lg+='<circle cx="44" cy="'+(yy-5)+'" r="5" fill="#111"/>'+svgT(s.fac.name,54,yy,{size:15,bold:true,halo:false});
-        lg+=svgT('「'+S0.name+'」〜「'+s.name+'」',228,yy,{size:14,halo:false})+svgT('バス'+s.cum+'分',660,yy,{size:15,bold:true,halo:false});
-        const d=Math.max(50,Math.round(dist(s,s.fac)*MPP/50)*50);
-        lg+=svgT('「'+s.name+'」'+T.bs+'から'+T.yaku+d+'m',228,yy+25,{size:14,halo:false});});
+      lg+=svgT('「'+S0.name+'」'+T.bs+'からの{時間|じかん}',30,y,{size:15,bold:true,halo:false});
+      const bh=t.table.length*40+8;lg+='<rect x="24" y="'+(y+10)+'" width="480" height="'+bh+'" fill="none" stroke="#111" stroke-width="1.5"/><line x1="344" y1="'+(y+10)+'" x2="344" y2="'+(y+10+bh)+'" stroke="#111" stroke-width="1"/>';
+      t.table.forEach((s,k)=>{const yy=y+44+k*40;
+        if(k)lg+='<line x1="24" y1="'+(yy-26)+'" x2="504" y2="'+(yy-26)+'" stroke="#111" stroke-width="1"/>';
+        lg+=svgT('「'+s.name+'」'+T.bs,40,yy,{size:15,bold:true,halo:false})+svgT('バス'+s.cum+'分',424,yy,{size:15,bold:true,halo:false,anchor:'middle'});});
       LH=118+bh+24;
     }
   }
@@ -985,7 +983,7 @@ const SHEET_CSS=
 '.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:4mm;border-bottom:1.5px solid #000;padding-bottom:.5mm;margin-bottom:1.5mm}'+
 '.pttl{font-size:14pt;font-weight:700}'+
 '.pname{white-space:nowrap}'+
-'.pmap{text-align:center;margin:1mm 0 1mm}'+'.plg{font-size:11pt;line-height:1.85;margin:0 0 2mm}'+'.plr{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 6mm}'+'.pli{display:inline-flex;align-items:center;gap:1.5mm;white-space:nowrap}'+'.plg svg{flex:0 0 auto;display:block}'+'.plh{font-weight:700;margin-top:.5mm}'+'.plgrid{display:grid;gap:0 3mm}.plgrid.g6{grid-template-columns:repeat(6,auto)}.plgrid.g3{grid-template-columns:repeat(3,auto)}'+'.psc{display:inline-block;line-height:1.2;margin:0 0 1.5mm 2.5mm}.psc .pscl{display:flex;justify-content:space-between;font-size:9pt;margin:0 -2.5mm}'+'.pltb{border-collapse:collapse;width:100%;line-height:1.65}.pltb td{border-top:1px solid #000;border-bottom:1px solid #000;padding:0 2mm;vertical-align:middle}.pltb td.r{text-align:right;font-weight:700;white-space:nowrap}.pltb td.n{font-weight:700;white-space:nowrap}'+
+'.pmap{text-align:center;margin:1mm 0 1mm}'+'.plg{font-size:11pt;line-height:1.85;margin:0 0 2mm}'+'.plr{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 6mm}'+'.pli{display:inline-flex;align-items:center;gap:1.5mm;white-space:nowrap}'+'.plg svg{flex:0 0 auto;display:block}'+'.plh{font-weight:700;margin-top:.5mm}'+'.plgrid{display:grid;gap:0 3mm}.plgrid.g6{grid-template-columns:repeat(6,auto)}.plgrid.g3{grid-template-columns:repeat(3,auto)}'+'.psc{display:inline-block;line-height:1.2;margin:0 0 1.5mm 2.5mm}.psc .pscl{display:flex;justify-content:space-between;font-size:9pt;margin:0 -2.5mm}'+'.pltb{border-collapse:collapse;line-height:1.75}.pltb td{border:1px solid #000;padding:0 4mm;vertical-align:middle}.pltb td.r{text-align:center;font-weight:700;white-space:nowrap}.pltb td.n{font-weight:700;white-space:nowrap}'+
 '.pmap svg{display:inline-block;vertical-align:top}'+
 '.pq{font-size:11pt;margin:0 0 1.5mm;break-inside:avoid;page-break-inside:avoid}'+
 '.pqh{display:flex;gap:2mm}'+
@@ -1064,9 +1062,8 @@ function legendHtml(m){
     h+='</div>';
     if(m.kind==='board'){
       const S0=m.loop.stops[0];
-      h+='<div class="plh">'+rb('まわりの{施設|しせつ}')+'</div><table class="pltb">';
-      m.table.forEach(s=>{const d=Math.max(50,Math.round(dist(s,s.fac)*MPP/50)*50);
-        h+='<tr><td class="n">● '+rb(s.fac.name)+'</td><td>'+rb('「'+S0.name+'」〜「'+s.name+'」')+'<br>'+rb('「'+s.name+'」'+T.bs+'から'+T.yaku+d+'m')+'</td><td class="r">'+rb('バス'+s.cum+'分')+'</td></tr>';});
+      h+='<div class="plh">'+rb('「'+S0.name+'」'+T.bs+'からの{時間|じかん}')+'</div><table class="pltb">';
+      m.table.forEach(s=>{h+='<tr><td class="n">'+rb('「'+s.name+'」'+T.bs)+'</td><td class="r">'+rb('バス'+s.cum+'分')+'</td></tr>';});
       h+='</table>';
     }
     return h+'</div>';
