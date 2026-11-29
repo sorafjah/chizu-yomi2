@@ -712,7 +712,13 @@ function busIcon(x,y){return '<g transform="translate('+(x-13)+','+(y-13)+')"><r
 function railLine(x1,y1,x2,y2){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#111" stroke-width="8"/><line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#fff" stroke-width="4.5" stroke-dasharray="15 15"/>';}
 function stationBox(s,x,y,bold){const w=textW(s,14)+16,bh=35+(TXS-1)*24;return '<rect x="'+(x-w/2)+'" y="'+(y+17-bh)+'" width="'+w+'" height="'+bh+'" rx="3" fill="#fff" stroke="#111" stroke-width="2"/>'+svgT(s,x,y+11,{size:14,anchor:'middle',bold:true,halo:false});}
 function houseIcon(x,y){return '<g transform="translate('+x+','+y+')"><path d="M-15 -1L0 -15L15 -1" fill="none" stroke="#111" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="-11" y="-2" width="22" height="15" fill="#fff" stroke="#111" stroke-width="2.5"/><rect x="-4" y="3" width="8" height="10" fill="#111"/></g>';}
+// 文字のおおよその範囲（ふりがなこみ）。プリントで重なりをさけるために使う
+function labelBox(str,x,y,size,an){const e=size*TXS,W=textW(str,size);let x0=an==='middle'?x-W/2:an==='end'?x-W:x;
+  if(TXS>1)x0=Math.max(4,Math.min(x0,796-W));
+  const hasR=/\{/.test(str);return {x0:x0,x1:x0+W,y0:y-(hasR?e*1.42:e*0.9),y1:y+e*0.2};}
+function boxHit(a,b,pad){pad=pad||0;const w=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)+pad,h=Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)+pad;return w>0&&h>0?w*h:0;}
 function renderTown(t){
+  const OB=[]; // プリント用：文字とかさなってはいけないもの
   let h='<rect x="0" y="0" width="'+MW+'" height="'+MH+'" fill="#fff"/>';
   const road='#cfd4da';
   XS.forEach(x=>{h+='<rect x="'+(x-8)+'" y="0" width="16" height="'+MH+'" fill="'+road+'"/>';});
@@ -740,7 +746,9 @@ function renderTown(t){
     for(let k=0;k<N;k++){const a=nodeXY(L.nodes[k]),b=nodeXY(L.nodes[(k+1)%N]),r=stopK.has(k)?0.84:0.55;
       h+=arrowHead(a.x+(b.x-a.x)*r,a.y+(b.y-a.y)*r,[b.x-a.x,b.y-a.y],9);}
     h+=stationBox(t.station.name,t.station.x,t.station.y);
-    L.stops.forEach(s=>{h+=busIcon(s.x,s.y);
+    {const w=textW(t.station.name,14)+16,bh=35+(TXS-1)*24;OB.push({x0:t.station.x-w/2,x1:t.station.x+w/2,y0:t.station.y+17-bh,y1:t.station.y+17});}
+    L.stops.forEach(s=>{h+=busIcon(s.x,s.y);OB.push({x0:s.x-14,x1:s.x+14,y0:s.y-14,y1:s.y+14});
+      OB.push(s.side==='U'?labelBox(s.name,s.x,s.y-19,15,'middle'):s.side==='D'?labelBox(s.name,s.x,s.y+45,15,'middle'):s.side==='L'?labelBox(s.name,s.x-18,s.y+5,15,'end'):labelBox(s.name,s.x+18,s.y+5,15,'start'));
       if(s.side==='U')h+=svgT(s.name,s.x,s.y-19,{size:15,anchor:'middle',bold:true});
       else if(s.side==='D')h+=svgT(s.name,s.x,s.y+45,{size:15,anchor:'middle',bold:true});
       else if(s.side==='L')h+=svgT(s.name,s.x-18,s.y+5,{size:15,anchor:'end',bold:true});
@@ -752,12 +760,23 @@ function renderTown(t){
       const a=pts[pts.length-2],b=pts[pts.length-1];h+=arrowHead(b.x,b.y,[b.x-a.x,b.y-a.y],8);
 });
     h+=houseIcon(t.home.x+QV[t.home.q][0]*6,t.home.y+QV[t.home.q][1]*2);
+    {const hx=t.home.x+QV[t.home.q][0]*6,hy=t.home.y+QV[t.home.q][1]*2;OB.push({x0:hx-16,x1:hx+16,y0:hy-16,y1:hy+14});}
   }
   // 施設
+  if(!t.sym)t.fac.forEach(f=>OB.push({x0:f.x-6,x1:f.x+6,y0:f.y-6,y1:f.y+6}));
   t.fac.forEach(f=>{
     if(t.sym){h+=symSvg(f.cat,f.x,f.y);return;}
     h+='<circle cx="'+f.x+'" cy="'+f.y+'" r="5" fill="#111"/>';
-    h+=QV[f.q][0]<0?svgT(f.name,f.x-9,f.y+6,{size:16,anchor:'end'}):svgT(f.name,f.x+9,f.y+6,{size:16,anchor:'start'});});
+    const left=QV[f.q][0]<0;
+    let c=[left?[f.x-9,f.y+6,'end']:[f.x+9,f.y+6,'start']];
+    if(TXS>1){const e=16*TXS;c.push(left?[f.x+9,f.y+6,'start']:[f.x-9,f.y+6,'end'],[f.x,f.y+7+e*1.42,'middle'],[f.x,f.y-9,'middle']);}
+    let best=null,bs=1e9;
+    for(const p of c){const b=labelBox(f.name,p[0],p[1],16,p[2]);
+      let sc=OB.reduce((a,o)=>a+(o.x0<=f.x&&f.x<=o.x1&&o.y0<=f.y&&f.y<=o.y1&&o.x1-o.x0<13?0:boxHit(b,o,2)),0);
+      if(b.y0<2||b.y1>MH-2)sc+=5000;
+      if(sc<bs){bs=sc;best=[p,b];}if(sc===0)break;}
+    OB.push(best[1]);
+    h+=svgT(f.name,best[0][0],best[0][1],{size:16,anchor:best[0][2]});});
   h+=northMark(34,34)+'<rect x="1" y="1" width="'+(MW-2)+'" height="'+(MH-2)+'" fill="none" stroke="#111" stroke-width="2"/>';
   // はんれい
   lg+=scaleBar(30,y0+44);
