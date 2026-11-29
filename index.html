@@ -195,10 +195,12 @@ function parseR(s){const out=[];const re=/\{([^|}]+)\|([^}]+)\}/g;let last=0,m;
   while((m=re.exec(s))){if(m.index>last)out.push({b:s.slice(last,m.index)});out.push({b:m[1],r:m[2]});last=re.lastIndex;}
   if(last<s.length)out.push({b:s.slice(last)});return out;}
 function tw(str,size){let w=0;for(const c of str)w+=(c.charCodeAt(0)<128?0.58:1);return w*size;}
-function textW(s,size){let W=0;for(const g of parseR(s))W+=Math.max(tw(g.b,size),g.r?tw(g.r,size*0.5)+1:0);return W;}
-function svgT(s,x,y,o){o=o||{};const size=o.size||15,rs=size*0.5,an=o.anchor||'start';const sg=parseR(s);let W=0;
+let TXS=1; // プリントのとき、地図の中の文字を大きくする倍率
+function textW(s,size){size*=TXS;let W=0;for(const g of parseR(s))W+=Math.max(tw(g.b,size),g.r?tw(g.r,size*0.5)+1:0);return W;}
+function svgT(s,x,y,o){o=o||{};const size=(o.size||15)*TXS,rs=size*0.5,an=o.anchor||'start';const sg=parseR(s);let W=0;
   sg.forEach(g=>{g.w=Math.max(tw(g.b,size),g.r?tw(g.r,rs)+1:0);W+=g.w;});
   let cx=an==='middle'?x-W/2:an==='end'?x-W:x;let h='';
+  if(TXS>1)cx=Math.max(4,Math.min(cx,796-W)); // プリントで文字を大きくしたとき、地図の外にはみ出さないように
   const halo=o.halo===false?'':' stroke="#fff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round"';
   const fill=o.fill||'#111',fw=o.bold?' font-weight="700"':'';
   for(const g of sg){const mx=(cx+g.w/2).toFixed(1);
@@ -208,7 +210,7 @@ function svgT(s,x,y,o){o=o||{};const size=o.size||15,rs=size*0.5,an=o.anchor||'s
   return h;}
 function arrowHead(x,y,v,s,fill){const n=Math.hypot(v[0],v[1])||1,ux=v[0]/n,uy=v[1]/n,px=-uy,py=ux;s=s||8;
   return '<polygon points="'+(x+ux*s)+','+(y+uy*s)+' '+(x-ux*s*0.6+px*s*0.7)+','+(y-uy*s*0.6+py*s*0.7)+' '+(x-ux*s*0.6-px*s*0.7)+','+(y-uy*s*0.6-py*s*0.7)+'" fill="'+(fill||'#111')+'"/>';}
-function northMark(x,y){return '<g stroke="#111" stroke-width="2.5" fill="none" stroke-linejoin="round"><path d="M'+x+' '+(y+44)+' L'+x+' '+y+' L'+(x-12)+' '+(y+26)+' L'+(x+12)+' '+(y+26)+'"/></g><text x="'+x+'" y="'+(y-5)+'" font-size="13" text-anchor="middle" font-weight="700">N</text>';}
+function northMark(x,y){return '<g stroke="#111" stroke-width="2.5" fill="none" stroke-linejoin="round"><path d="M'+x+' '+(y+44)+' L'+x+' '+y+' L'+(x-12)+' '+(y+26)+' L'+(x+12)+' '+(y+26)+'"/></g><text x="'+x+'" y="'+(y-5)+'" font-size="'+(13*TXS)+'" text-anchor="middle" font-weight="700">N</text>';}
 function scaleBar(x,y){let h='<g stroke="#111" stroke-width="1.5"><line x1="'+x+'" y1="'+y+'" x2="'+(x+200)+'" y2="'+y+'"/>';
   for(let k=0;k<=5;k++)h+='<line x1="'+(x+k*40)+'" y1="'+(y-7)+'" x2="'+(x+k*40)+'" y2="'+y+'"/>';
   return h+'</g><text x="'+x+'" y="'+(y-12)+'" font-size="12" text-anchor="middle">0</text><text x="'+(x+200)+'" y="'+(y-12)+'" font-size="12" text-anchor="middle">500m</text>';}
@@ -708,7 +710,7 @@ function qParkCompare(p,level){
 /* ================= 地図を描く ================= */
 function busIcon(x,y){return '<g transform="translate('+(x-13)+','+(y-13)+')"><rect width="26" height="26" rx="5" fill="#fff" stroke="#111" stroke-width="2"/><rect x="6" y="5" width="14" height="14" rx="2.5" fill="#111"/><rect x="8" y="7.5" width="10" height="5" fill="#fff"/><circle cx="9.5" cy="16" r="1.3" fill="#fff"/><circle cx="16.5" cy="16" r="1.3" fill="#fff"/><rect x="7.5" y="19" width="3" height="2.5" fill="#111"/><rect x="15.5" y="19" width="3" height="2.5" fill="#111"/></g>';}
 function railLine(x1,y1,x2,y2){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#111" stroke-width="8"/><line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#fff" stroke-width="4.5" stroke-dasharray="15 15"/>';}
-function stationBox(s,x,y,bold){const w=textW(s,14)+16;return '<rect x="'+(x-w/2)+'" y="'+(y-18)+'" width="'+w+'" height="35" rx="3" fill="#fff" stroke="#111" stroke-width="2"/>'+svgT(s,x,y+11,{size:14,anchor:'middle',bold:true,halo:false});}
+function stationBox(s,x,y,bold){const w=textW(s,14)+16,bh=35+(TXS-1)*24;return '<rect x="'+(x-w/2)+'" y="'+(y+17-bh)+'" width="'+w+'" height="'+bh+'" rx="3" fill="#fff" stroke="#111" stroke-width="2"/>'+svgT(s,x,y+11,{size:14,anchor:'middle',bold:true,halo:false});}
 function houseIcon(x,y){return '<g transform="translate('+x+','+y+')"><path d="M-15 -1L0 -15L15 -1" fill="none" stroke="#111" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="-11" y="-2" width="22" height="15" fill="#fff" stroke="#111" stroke-width="2.5"/><rect x="-4" y="3" width="8" height="10" fill="#111"/></g>';}
 function renderTown(t){
   let h='<rect x="0" y="0" width="'+MW+'" height="'+MH+'" fill="#fff"/>';
@@ -722,9 +724,9 @@ function renderTown(t){
     // 路面電車の道（JRまでのびる道）
     const pts=tr.poly.map(p=>p.x+','+p.y).join(' ');
     h+='<polyline points="'+pts+'" fill="none" stroke="#111" stroke-width="7" stroke-linejoin="round"/><polyline points="'+pts+'" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>';
-    tr.labels.forEach((p,k)=>{h+='<circle cx="'+p.x+'" cy="'+p.y+'" r="13" fill="#fff" stroke="#111" stroke-width="2"/><text x="'+p.x+'" y="'+(p.y+5.5)+'" font-size="15" font-weight="700" text-anchor="middle">'+tr.tt[k]+'</text>';});
+    tr.labels.forEach((p,k)=>{h+='<circle cx="'+p.x+'" cy="'+p.y+'" r="13" fill="#fff" stroke="#111" stroke-width="2"/><text x="'+p.x+'" y="'+(p.y+5.5)+'" font-size="'+(15*Math.min(TXS,1.2))+'" font-weight="700" text-anchor="middle">'+tr.tt[k]+'</text>';});
     const jm={x:tr.jrX,y:(tr.P.y+tr.Q.y)/2};
-    h+='<circle cx="'+jm.x+'" cy="'+jm.y+'" r="13" fill="#fff" stroke="#111" stroke-width="2"/><text x="'+jm.x+'" y="'+(jm.y+5.5)+'" font-size="15" font-weight="700" text-anchor="middle">'+tr.jr+'</text>';
+    h+='<circle cx="'+jm.x+'" cy="'+jm.y+'" r="13" fill="#fff" stroke="#111" stroke-width="2"/><text x="'+jm.x+'" y="'+(jm.y+5.5)+'" font-size="'+(15*Math.min(TXS,1.2))+'" font-weight="700" text-anchor="middle">'+tr.jr+'</text>';
     tr.stations.forEach(s=>{h+=stationBox(s.name,s.x,s.y);});
     // 上り・下りの矢印
     const s1=tr.stations[1],toP=tr.east?1:-1;
@@ -793,7 +795,7 @@ function renderTown(t){
     SYMS.forEach((s,k)=>{const x=40+(k%6)*128,y=y0+140+Math.floor(k/6)*38;lg+=symSvg(s[1],x,y)+svgT(s[0],x+19,y+5,{size:14,halo:false});});
     LH=200;
   }
-  return {inner:h+lg,W:MW,H:MH+LH};
+  return {inner:h+lg,W:MW,H:MH+LH,map:h,MH:MH};
 }
 function renderPark(p){
   const PH=584;let h='<rect x="14" y="10" width="772" height="'+(PH-20)+'" rx="110" fill="#fff" stroke="#111" stroke-width="3"/>';
@@ -806,14 +808,14 @@ function renderPark(p){
     s+=arrowHead(u.x+(w.x-u.x)*0.72,u.y+(w.y-u.y)*0.72,[w.x-u.x,w.y-u.y],9);
     const mx=(u.x+w.x)/2,my=(u.y+w.y)/2,d=Math.hypot(mx-p.cx,my-p.cy)||1,lx=mx+(mx-p.cx)/d*25,ly=my+(my-p.cy)/d*25;
     s+=isA?'<rect x="'+(lx-12)+'" y="'+(ly-12)+'" width="24" height="24" fill="#fff" stroke="#111" stroke-width="2"/>':'<circle cx="'+lx+'" cy="'+ly+'" r="13" fill="#fff" stroke="#111" stroke-width="2"/>';
-    return s+'<text x="'+lx+'" y="'+(ly+5.5)+'" font-size="15" font-weight="700" text-anchor="middle">'+time+'</text>';};
+    return s+'<text x="'+lx+'" y="'+(ly+5.5)+'" font-size="'+(15*Math.min(TXS,1.2))+'" font-weight="700" text-anchor="middle">'+time+'</text>';};
   for(let k=0;k<p.a;k++)h+=seg(p.nodes[k],p.nodes[k+1],p.tA[k],true);
   for(let m=0;m<p.b;m++)h+=seg(p.nodes[(N-m)%N],p.nodes[N-m-1],p.tB[m],false);
   p.clusters.forEach(c=>{const n=c.icons.length;c.icons.forEach((k,i)=>{h+=iconSvg(k,c.x+(i-(n-1)/2)*23,c.y);});});
   // ★ と あ
   let st='';for(let k=0;k<10;k++){const r=k%2?7:17,a=Math.PI*k/5;st+=(p.star.x+r*Math.sin(a)).toFixed(1)+','+(p.star.y-r*Math.cos(a)).toFixed(1)+' ';}
   h+='<polygon points="'+st+'" fill="#111" stroke="#fff" stroke-width="2"/>';
-  h+='<circle cx="'+p.goal.x+'" cy="'+p.goal.y+'" r="16" fill="#fff" stroke="#111" stroke-width="2.5"/><text x="'+p.goal.x+'" y="'+(p.goal.y+6)+'" font-size="17" font-weight="700" text-anchor="middle">あ</text>';
+  h+='<circle cx="'+p.goal.x+'" cy="'+p.goal.y+'" r="16" fill="#fff" stroke="#111" stroke-width="2.5"/><text x="'+p.goal.x+'" y="'+(p.goal.y+6)+'" font-size="'+(17*Math.min(TXS,1.15))+'" font-weight="700" text-anchor="middle">あ</text>';
   h+=northMark(752,96);
   // はんれい
   const y0=PH;let lg='';
@@ -821,7 +823,7 @@ function renderPark(p){
   const yy=y0+106;
   lg+=svgT('Aコース',30,yy+5,{size:14,bold:true,halo:false})+'<line x1="92" y1="'+yy+'" x2="140" y2="'+yy+'" stroke="#111" stroke-width="2.8"/>'+arrowHead(148,yy,[1,0],8)+'<rect x="164" y="'+(yy-10)+'" width="20" height="20" fill="#fff" stroke="#111" stroke-width="2"/>'+svgT('の{数字|すうじ}（分）',190,yy+5,{size:14,halo:false});
   lg+=svgT('Bコース',410,yy+5,{size:14,bold:true,halo:false})+'<line x1="472" y1="'+yy+'" x2="520" y2="'+yy+'" stroke="#111" stroke-width="2.8" stroke-dasharray="8 6"/>'+arrowHead(528,yy,[1,0],8)+'<circle cx="554" cy="'+yy+'" r="11" fill="#fff" stroke="#111" stroke-width="2"/>'+svgT('の{数字|すうじ}（分）',570,yy+5,{size:14,halo:false});
-  return {inner:h+lg,W:800,H:PH+128};
+  return {inner:h+lg,W:800,H:PH+128,map:h,MH:PH};
 }
 
 /* ================= 1回ぶんの問題を作る ================= */
@@ -964,11 +966,11 @@ const SHEET_CSS=
 '.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:4mm;border-bottom:1.5px solid #000;padding-bottom:.5mm;margin-bottom:1.5mm}'+
 '.pttl{font-size:14pt;font-weight:700}'+
 '.pname{white-space:nowrap}'+
-'.pmap{text-align:center;margin:1mm 0 2mm}'+
+'.pmap{text-align:center;margin:1mm 0 1mm}'+'.plg{font-size:11pt;line-height:1.85;margin:0 0 2mm}'+'.plr{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 6mm}'+'.pli{display:inline-flex;align-items:center;gap:1.5mm;white-space:nowrap}'+'.plg svg{flex:0 0 auto;display:block}'+'.plh{font-weight:700;margin-top:.5mm}'+'.plgrid{display:grid;gap:0 3mm}.plgrid.g6{grid-template-columns:repeat(6,auto)}.plgrid.g3{grid-template-columns:repeat(3,auto)}'+'.psc{display:inline-block;line-height:1.2;margin:0 0 1.5mm 2.5mm}.psc .pscl{display:flex;justify-content:space-between;font-size:9pt;margin:0 -2.5mm}'+'.pltb{border-collapse:collapse;width:100%;line-height:1.65}.pltb td{border-top:1px solid #000;border-bottom:1px solid #000;padding:0 2mm;vertical-align:middle}.pltb td.r{text-align:right;font-weight:700;white-space:nowrap}.pltb td.n{font-weight:700;white-space:nowrap}'+
 '.pmap svg{display:inline-block;vertical-align:top}'+
-'.pq{margin:0 0 2mm;break-inside:avoid;page-break-inside:avoid}'+
+'.pq{font-size:11pt;margin:0 0 1.5mm;break-inside:avoid;page-break-inside:avoid}'+
 '.pqh{display:flex;gap:2mm}'+
-'.pno{flex:0 0 auto;width:6.5mm;height:6.5mm;border:1.5px solid #000;border-radius:50%;text-align:center;line-height:6mm;font-weight:700;font-size:11pt;margin-top:2.4mm;box-sizing:border-box}'+
+'.pno{flex:0 0 auto;min-width:4.5mm;font-weight:700;font-size:13pt}'+
 '.pqb{flex:1;min-width:0}'+
 '.pqt{font-weight:700}'+
 '.pbl{white-space:nowrap}'+
@@ -1023,14 +1025,58 @@ function ansHtml(q){
   if(q.type==='combo')return rb(q.ansText);
   return q.parts.filter(p=>p.opts).map(p=>rb(p.opts[p.ans])).join('　・　');
 }
+function icSvg(x,y,w,h,inner,k){k=k||0.21;return '<svg viewBox="'+x+' '+y+' '+w+' '+h+'" width="'+(w*k).toFixed(1)+'mm" height="'+(h*k).toFixed(1)+'mm">'+inner+'</svg>';}
+function lgItem(svg,txt,bold){return '<span class="pli">'+svg+'<span'+(bold?' style="font-weight:700"':'')+'>'+rb(txt)+'</span></span>';}
+function legendHtml(m){
+  const sc='<span class="psc" id="pScale"><span class="pscl"><span>0</span><span>500m</span></span><svg id="pScaleSvg" viewBox="-2 -9 204 11" preserveAspectRatio="none"><g stroke="#111" stroke-width="1.5"><line x1="0" y1="0" x2="200" y2="0"/>'+[0,1,2,3,4,5].map(k=>'<line x1="'+k*40+'" y1="-7" x2="'+k*40+'" y2="0"/>').join('')+'</g></svg></span>';
+  let h='<div class="plg"><div class="plr">'+sc;
+  if(m.kind==='park'){
+    h+=lgItem(icSvg(0,-11,40,22,'<line x1="0" y1="0" x2="28" y2="0" stroke="#111" stroke-width="2.8"/>'+arrowHead(36,0,[1,0],8)),'Aコース',true)
+      +lgItem(icSvg(-13,-13,26,26,'<rect x="-12" y="-12" width="24" height="24" fill="#fff" stroke="#111" stroke-width="2"/>'),'の{数字|すうじ}（分）');
+    h+=lgItem(icSvg(0,-11,40,22,'<line x1="0" y1="0" x2="28" y2="0" stroke="#111" stroke-width="2.8" stroke-dasharray="8 6"/>'+arrowHead(36,0,[1,0],8)),'Bコース',true)
+      +lgItem(icSvg(-13,-13,26,26,'<circle r="11" fill="#fff" stroke="#111" stroke-width="2"/>'),'の{数字|すうじ}（分）');
+    h+='</div><div class="plgrid g3">'+ICONS.map(ic=>lgItem(icSvg(-12,-12,24,24,iconSvg(ic[1],0,0)),ic[0])).join('')+'</div>';
+    return h+'</div>';
+  }
+  if(m.loop){
+    h+=lgItem(icSvg(-3,-10,46,20,'<line x1="0" y1="0" x2="30" y2="0" stroke="#111" stroke-width="4.5" stroke-dasharray="1 8" stroke-linecap="round"/>'+arrowHead(36,0,[1,0],9)),'バスが{通|とお}る{道|みち}と'+T.susumu+(m.kind==='board'?'（1{周|しゅう}'+m.loop.total+'分）':''));
+    h+=lgItem(icSvg(-15,-15,30,30,busIcon(0,0)),T.bs);
+    h+=lgItem(icSvg(0,-6,50,12,railLine(0,0,50,0)),'{鉄道|てつどう}');
+    h+='</div>';
+    if(m.kind==='board'){
+      const S0=m.loop.stops[0];
+      h+='<div class="plh">'+rb('まわりの{施設|しせつ}')+'</div><table class="pltb">';
+      m.table.forEach(s=>{const d=Math.max(50,Math.round(dist(s,s.fac)*MPP/50)*50);
+        h+='<tr><td class="n">● '+rb(s.fac.name)+'</td><td>'+rb('「'+S0.name+'」〜「'+s.name+'」')+'<br>'+rb('「'+s.name+'」'+T.bs+'から'+T.yaku+d+'m')+'</td><td class="r">'+rb('バス'+s.cum+'分')+'</td></tr>';});
+      h+='</table>';
+    }
+    return h+'</div>';
+  }
+  if(m.kind==='route'){
+    STYLES.forEach((st,k)=>{h+=lgItem(icSvg(-2,-10,48,20,'<line x1="0" y1="0" x2="34" y2="0" stroke="#111" stroke-width="2.8" stroke-dasharray="'+st.dash+'"'+(k===1?' stroke-linecap="round"':'')+'/>'+arrowHead(40,0,[1,0],8)),st.n,true).replace('<span class="pli">','<span class="pli" style="flex-direction:row-reverse">');});
+    h+=lgItem(icSvg(-17,-17,34,32,houseIcon(0,0)),'：'+m.person+'さんの'+T.ie);
+    h+='<span class="pli"><span>'+rb('あ・い・う：'+T.ie+'から'+m.dest.name+'までの{道|みち}')+'</span></span>';
+    h+='</div><div class="plr"><span class="pli"><span style="font-weight:700">'+rb('ひなん{場所|ばしょ}')+'</span></span>'+m.shelters.map(f=>'<span class="pli"><span>● '+rb(f.name)+'</span></span>').join('')+'</div>';
+    return h+'</div>';
+  }
+  if(m.kind==='train'){
+    h+=lgItem(icSvg(-14,-14,28,28,'<circle r="12" fill="#fff" stroke="#111" stroke-width="2"/>'),'の{数字|すうじ}：{駅|えき}から{次|つぎ}の{駅|えき}までの{時間|じかん}（分）');
+    h+=lgItem(icSvg(0,-6,50,12,railLine(0,0,50,0)),'JR{線|せん}');
+    h+=lgItem(icSvg(0,-6,50,12,'<line x1="0" y1="0" x2="50" y2="0" stroke="#111" stroke-width="7"/><line x1="0" y1="0" x2="50" y2="0" stroke="#fff" stroke-width="2.5"/>'),'{路面電車|ろめんでんしゃ}');
+    h+='</div><div class="plh">'+rb('{地図|ちず}の{記号|きごう}')+'</div><div class="plgrid g6">'+SYMS.map(sy=>lgItem(icSvg(-14,-14,28,28,symSvg(sy[1],0,0)),sy[0])).join('')+'</div>';
+    return h+'</div>';
+  }
+  return h+'</div></div>';
+}
 function buildPrint(){
-  const ses=buildSession(PR.genre,S.level);if(!ses)return;PR.ses=ses;
+  let ses;TXS=PR.genre==='route'?1.25:1.4;try{ses=buildSession(PR.genre,S.level);}finally{TXS=1;}if(!ses)return;PR.ses=ses;
   const r=ses.render,gname=GENRES.find(x=>x.id===PR.genre).name;
-  const inner=r.inner.replace(/id="dots"/g,'id="dotsP"').replace(/url\(#dots\)/g,'url(#dotsP)');
+  const inner=r.map.replace(/id="dots"/g,'id="dotsP"').replace(/url\(#dots\)/g,'url(#dotsP)');
   let h='<div class="sheet" id="sheetQ"><div class="sbody">';
   h+='<div class="ph"><div class="pttl"'+ED+'>'+rb('{地図|ちず}の{読|よ}み{取|と}り（'+gname+'）')+'</div><div class="pname">'+rb('{名前|なまえ}')+'（　　　　　　　　　　　　）</div></div>';
   h+='<div'+ED+'>'+rb('{地図|ちず}を{見|み}て {答|こた}えてね。ア〜エから えらぶ{問題|もんだい}は、{記号|きごう}を（　）に{書|か}いてね。')+'</div>';
-  h+='<div class="pmap"><svg viewBox="-6 -6 '+(r.W+12)+' '+(r.H+12)+'" preserveAspectRatio="xMidYMid meet" font-family="\'BIZ UDPGothic\',\'Hiragino Kaku Gothic ProN\',\'Noto Sans CJK JP\',sans-serif">'+inner+'</svg></div>';
+  h+='<div class="pmap"><svg viewBox="-6 -6 '+(r.W+12)+' '+(r.MH+12)+'" preserveAspectRatio="xMidYMid meet" font-family="\'BIZ UDPGothic\',\'Hiragino Kaku Gothic ProN\',\'Noto Sans CJK JP\',sans-serif">'+inner+'</svg></div>';
+  h+=legendHtml(ses.map);
   ses.qs.forEach((q,k)=>{h+=pqHtml(q,k+1);});
   h+='</div></div>';
   h+='<div class="sheet ans'+(PR.ans?'':' off')+'" id="sheetA"><div class="sbody"><div class="ph"><div class="pttl"'+ED+'>'+rb('{答|こた}え（'+gname+'）')+'</div></div>';
@@ -1043,9 +1089,10 @@ function buildPrint(){
 function fitSheet(){
   const sh=$('#sheetQ');if(!sh||!PR.ses)return;
   const body=sh.querySelector('.sbody'),svg=sh.querySelector('.pmap svg'),r=PR.ses.render;
-  const asp=(r.H+12)/(r.W+12),lim=mm(284);
-  let hm=Math.min(172,190*asp);
-  const set=()=>{const wm=Math.min(190,hm/asp);svg.setAttribute('width',wm.toFixed(1)+'mm');svg.setAttribute('height',(wm*asp).toFixed(1)+'mm');};
+  const asp=(r.MH+12)/(r.W+12),lim=mm(284),ss=sh.querySelector('#pScaleSvg');
+  let hm=Math.min(150,190*asp);
+  const set=()=>{const wm=Math.min(190,hm/asp);svg.setAttribute('width',wm.toFixed(1)+'mm');svg.setAttribute('height',(wm*asp).toFixed(1)+'mm');
+    if(ss){const u=wm/(r.W+12);ss.setAttribute('width',(204*u).toFixed(1)+'mm');ss.setAttribute('height',(11*u).toFixed(1)+'mm');}};
   set();
   while(body.offsetHeight>lim&&hm>96){hm-=4;set();}
   PR.over=body.offsetHeight>lim;
