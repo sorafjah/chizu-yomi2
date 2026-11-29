@@ -1069,7 +1069,7 @@ function legendHtml(m){
   return h+'</div></div>';
 }
 function buildPrint(){
-  let ses;TXS=PR.genre==='route'?1.25:1.4;try{ses=buildSession(PR.genre,S.level);}finally{TXS=1;}if(!ses)return;PR.ses=ses;
+  let ses;TXS=PR.genre==='route'?1.1:1.2;try{ses=buildSession(PR.genre,S.level);}finally{TXS=1;}if(!ses)return;PR.ses=ses;
   const r=ses.render,gname=GENRES.find(x=>x.id===PR.genre).name;
   const inner=r.map.replace(/id="dots"/g,'id="dotsP"').replace(/url\(#dots\)/g,'url(#dotsP)');
   let h='<div class="sheet" id="sheetQ"><div class="sbody">';
